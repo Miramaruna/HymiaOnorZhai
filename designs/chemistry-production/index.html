@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#131c19">
+<title>Химическое производство — школьный проект · v4</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--pagebg,#131c19);
+  transition:background .45s ease;color:#f5f2e9;
+  font-family:Inter,Arial,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;overflow:hidden}
+
+/* ================= слайды и кадр 1920x1080 ================= */
+.slide{position:absolute;inset:0;display:none;opacity:0}
+.slide.active{display:block;opacity:1;
+  animation:slideIn .55s cubic-bezier(.22,.7,.3,1) both}
+.slide.active.back{animation-name:slideBack}
+@keyframes slideIn{
+  from{opacity:0;transform:translate3d(90px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes slideBack{
+  from{opacity:0;transform:translate3d(-90px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes slideFade{
+  from{opacity:0}
+  to{opacity:1}
+}
+.canvas{position:absolute;left:50%;top:50%;width:1920px;height:1080px;
+  transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center center}
+.canvas>section{width:1920px;height:1080px;position:relative;overflow:hidden;
+  box-sizing:border-box;isolation:isolate}
+
+/* ================= появление элементов ================= */
+/* размеры задаются в «пикселях холста» 1920x1080, поэтому на экране
+   они выглядят крупно при любом размере окна */
+.anim{opacity:0;will-change:opacity,transform,filter}
+.slide.in .anim{
+  animation:enter .8s cubic-bezier(.19,1,.22,1) both;
+  animation-delay:var(--d,0ms);
+}
+@keyframes enter{
+  from{opacity:0;transform:translate3d(0,120px,0) scale(.86) rotate(.6deg);
+       filter:blur(14px)}
+  55%{opacity:1}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1) rotate(0);filter:blur(0)}
+}
+
+/* заголовки: крупнее, с расфокусом и мягким «выдохом» */
+.slide.in .anim.h1{
+  animation-name:enterTitle;
+  animation-duration:1s;
+}
+@keyframes enterTitle{
+  from{opacity:0;transform:translate3d(-70px,40px,0) scale(.82);
+       filter:blur(20px);letter-spacing:.12em}
+  45%{opacity:1}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1);
+     filter:blur(0);letter-spacing:normal}
+}
+
+/* «печать» заголовка слева направо — линия под ним */
+.rule{position:absolute;left:0;bottom:-18px;height:8px;width:0;
+  border-radius:4px;background:linear-gradient(90deg,#cbe86b,#1d6b5f);
+  box-shadow:0 0 22px rgba(203,232,107,.45)}
+.slide.in .rule{animation:ruleDraw .9s cubic-bezier(.19,1,.22,1) both;
+  animation-delay:calc(var(--d,0ms) + 260ms)}
+@keyframes ruleDraw{
+  from{width:0;opacity:0}
+  to{width:190px;opacity:1}
+}
+
+/* крупные номера 01 / 02 — «выстреливают» */
+.slide.in .anim.num{animation-name:numPop;animation-duration:.85s}
+@keyframes numPop{
+  from{opacity:0;transform:scale(.2) rotate(-14deg);filter:blur(16px)}
+  65%{transform:scale(1.25) rotate(3deg)}
+  to{opacity:1;transform:scale(1) rotate(0);filter:blur(0)}
+}
+
+/* ================= ореолы и глубина сцены ================= */
+#aura{position:fixed;inset:-20%;pointer-events:none;z-index:1;opacity:.8;
+  background:
+    radial-gradient(circle at 18% 22%,rgba(29,107,95,.42),transparent 42%),
+    radial-gradient(circle at 82% 78%,rgba(203,232,107,.16),transparent 46%);
+  filter:blur(40px);animation:auraDrift 26s ease-in-out infinite alternate}
+@keyframes auraDrift{
+  from{transform:translate3d(-2%,-1%,0) scale(1)}
+  to{transform:translate3d(3%,2%,0) scale(1.08)}
+}
+#dots{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.5;
+  background-image:radial-gradient(#f5f2e9 1px,transparent 1px);
+  background-size:34px 34px;
+  mask-image:radial-gradient(ellipse at center,transparent 38%,#000 100%);
+  -webkit-mask-image:radial-gradient(ellipse at center,transparent 38%,#000 100%)}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:3;
+  box-shadow:inset 0 0 260px rgba(0,0,0,.6)}
+
+/* плавающие «молекулы» — тематический фон */
+.mol{position:fixed;width:var(--r,10px);height:var(--r,10px);border-radius:50%;
+  background:#cbe86b;opacity:var(--o,.18);pointer-events:none;z-index:2;
+  filter:blur(.4px);
+  animation:float var(--t,18s) ease-in-out infinite alternate}
+@keyframes float{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(var(--dx,40px),var(--dy,-60px),0)}
+}
+
+/* ================= верхняя полоса прогресса ================= */
+#progressWrap{position:fixed;left:0;right:0;top:0;height:4px;z-index:70;
+  background:rgba(61,74,68,.35)}
+#progress{height:100%;width:0;
+  background:linear-gradient(90deg,#1d6b5f,#cbe86b);
+  transition:width .55s cubic-bezier(.22,.7,.3,1);
+  box-shadow:0 0 18px rgba(203,232,107,.6)}
+#progressWrap::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  background-size:220px 100%;background-repeat:no-repeat;
+  animation:sheen 3.2s linear infinite}
+@keyframes sheen{from{background-position:-240px 0}to{background-position:110% 0}}
+
+/* ================= нижняя панель ================= */
+#hud{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;gap:16px;
+  align-items:center;justify-content:space-between;padding:0 20px;
+  background:transparent;border-top:1px solid transparent;
+  font-size:14px;z-index:50;color:#a9b5ae;pointer-events:none;
+  opacity:.34;transition:opacity .22s ease}
+#hud:hover{opacity:1;background:rgba(11,18,16,.72);
+  border-top-color:rgba(36,48,43,.8);backdrop-filter:blur(8px)}
+#hud>*{pointer-events:auto}
+#hud button{background:#24302b;color:#f5f2e9;border:1px solid #3d4a44;
+  border-radius:8px;padding:6px 14px;font:inherit;cursor:pointer;
+  transition:background .2s ease,transform .15s ease,border-color .2s ease}
+#hud button:hover{background:#1d6b5f;border-color:#1d6b5f;transform:translateY(-2px)}
+#hud button:active{transform:translateY(0) scale(.95)}
+#pos{display:inline-block;min-width:56px;text-align:center;
+  transition:transform .28s cubic-bezier(.19,1,.22,1),color .28s ease}
+#pos.bump{transform:scale(1.28);color:#cbe86b}
+
+/* ================= зоны клика по половинам экрана ================= */
+/* сами зоны не рисуются и не ловят мышь — клик обрабатывается на документе,
+   поэтому ховер-эффекты внутри слайда продолжают работать */
+.edge{position:fixed;top:0;bottom:52px;width:170px;z-index:38;
+  pointer-events:none;display:flex;align-items:center;font-size:34px;
+  color:#cbe86b;opacity:0;transition:opacity .28s ease;
+  text-shadow:0 0 26px rgba(203,232,107,.45)}
+.edge.l{left:0;justify-content:flex-start;padding-left:26px;
+  background:linear-gradient(90deg,rgba(11,18,16,.55),rgba(11,18,16,0))}
+.edge.r{right:0;justify-content:flex-end;padding-right:26px;
+  background:linear-gradient(270deg,rgba(11,18,16,.55),rgba(11,18,16,0))}
+.edge.on{opacity:.9}
+@media (prefers-reduced-motion:reduce){.edge{transition:none}}
+
+#hint{position:fixed;left:50%;bottom:74px;translate:-50% 0;z-index:55;
+  background:rgba(36,48,43,.94);color:#c9d3cd;font-size:13px;
+  padding:8px 16px;border-radius:999px;border:1px solid #3d4a44;
+  pointer-events:none;transition:opacity .6s ease;animation:hintPulse 2.4s ease-in-out infinite}
+@keyframes hintPulse{
+  0%,100%{box-shadow:0 0 0 rgba(203,232,107,0)}
+  50%{box-shadow:0 0 22px rgba(203,232,107,.28)}
+}
+#hint.gone{opacity:0;animation:none}
+
+/* ================= заметки докладчика ================= */
+#notes{position:fixed;right:20px;bottom:68px;max-width:560px;max-height:64vh;
+  overflow:auto;background:#f5f2e9;color:#131c19;padding:20px 24px;
+  border-radius:14px;font-size:15px;line-height:1.5;z-index:60;
+  box-shadow:0 18px 48px rgba(0,0,0,.5);display:none}
+#notes.show{display:block;animation:panelIn .34s cubic-bezier(.19,1,.22,1) both}
+@keyframes panelIn{
+  from{opacity:0;transform:translate3d(24px,16px,0) scale(.97)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+#notes h3{font-family:Unbounded,Inter,sans-serif;font-size:15px;margin:0 0 10px}
+#notes p{margin:0;white-space:pre-wrap}
+#notes .note{display:none}
+#notes .note.active{display:block}
+
+/* карточки внутри слайда: живой отклик на курсор (только веб) */
+.canvas>section div[style*="border-radius"]{
+  transition:transform .3s cubic-bezier(.19,1,.22,1),box-shadow .3s ease,
+             border-color .3s ease}
+.canvas>section div[style*="border-radius"]:hover{
+  transform:translateY(-6px);
+  box-shadow:0 18px 40px rgba(0,0,0,.28);
+  border-color:#cbe86b!important;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .anim,.slide.in .anim{animation:none!important;opacity:1;
+    transform:none!important;filter:none!important}
+  .rule{width:190px;animation:none!important}
+  .slide,.slide.active{animation:none;transition:none}
+  #progress{transition:none}
+  #aura,.mol,#hint{animation:none!important}
+  .canvas>section div[style*="border-radius"]:hover{transform:none}
+}
+
+/* ================= фоновые сцены слайдов ================= */
+.bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+
+/* крупные световые пятна: дают движение по всему слайду */
+.bg::before{content:'';position:absolute;inset:-25%;pointer-events:none;
+  background:
+    radial-gradient(closest-side at 22% 30%,rgba(63,192,170,.46),transparent 72%),
+    radial-gradient(closest-side at 78% 26%,rgba(203,232,107,.38),transparent 70%),
+    radial-gradient(closest-side at 62% 82%,rgba(29,107,95,.52),transparent 74%),
+    radial-gradient(closest-side at 14% 78%,rgba(176,125,42,.28),transparent 70%);
+  filter:blur(28px);animation:drift 9s ease-in-out infinite alternate}
+
+/* второй слой — контрдвижение, чтобы фон «дышал» */
+.bg::after{content:'';position:absolute;inset:-30%;pointer-events:none;
+  background:
+    radial-gradient(closest-side at 70% 20%,rgba(203,232,107,.32),transparent 68%),
+    radial-gradient(closest-side at 30% 85%,rgba(63,192,170,.34),transparent 72%);
+  filter:blur(46px);animation:drift2 13s ease-in-out infinite alternate}
+
+@keyframes drift{0%{transform:translate3d(-5%,-4%,0) scale(1)}
+  100%{transform:translate3d(6%,5%,0) scale(1.18)}}
+@keyframes drift2{0%{transform:translate3d(5%,4%,0) scale(1.16)}
+  100%{transform:translate3d(-6%,-5%,0) scale(1)}}
+
+/* ===== ОДНОРАЗОВАЯ КАТСЦЕНА при входе на слайд ===== */
+.cine{position:absolute;inset:0;pointer-events:none;opacity:0}
+.cine i{position:absolute;left:50%;top:50%;width:var(--sz,160px);height:var(--sz,160px);
+  margin:calc(var(--sz,160px) / -2) 0 0 calc(var(--sz,160px) / -2);
+  border-radius:50%;background:var(--c,#cbe86b);opacity:0;
+  box-shadow:0 0 60px 22px rgba(203,232,107,.45)}
+
+/* запуск: класс .in вешается на секцию при каждом показе слайда */
+.slide.in .cine{animation:cineShow 2400ms ease-out both}
+.slide.in .cine i{animation:cineFly 2400ms cubic-bezier(.16,.84,.24,1) both;
+  animation-delay:var(--cd,0ms)}
+
+@keyframes cineShow{0%{opacity:1}92%{opacity:1}100%{opacity:0}}
+@keyframes cineFly{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.15)}
+  14%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  70%{opacity:.9;transform:translate3d(var(--tx,0),var(--ty,0),0) scale(1.35)}
+  100%{opacity:0;transform:translate3d(var(--tx,0),var(--ty,0),0) scale(.35)}}
+
+/* центральная вспышка-кольцо в момент входа */
+.cine::after{content:'';position:absolute;left:50%;top:50%;width:220px;height:220px;
+  margin:-110px 0 0 -110px;border-radius:50%;border:8px solid rgba(203,232,107,.85);
+  opacity:0}
+.slide.in .cine::after{animation:cineRing 2000ms ease-out 120ms both}
+@keyframes cineRing{0%{opacity:0;transform:scale(.2)}
+  16%{opacity:1}100%{opacity:0;transform:scale(9)}}
+
+@media (prefers-reduced-motion:reduce){
+  .slide.in .cine,.slide.in .cine i,.slide.in .cine::after{animation:none!important}
+}
+
+/* вход сцены: заметный «толчок» при появлении слайда */
+.slide.active .bg>.nuc,.slide.active .bg>.atom,.slide.active .bg>.mg,
+.slide.active .bg>.rx,.slide.active .bg>.pipe,.slide.active .bg>.mtn{
+  animation:sceneIn 1100ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes sceneIn{0%{opacity:0;transform:scale(.82)}
+  60%{opacity:1;transform:scale(1.04)}100%{transform:scale(1)}}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.24);opacity:1}}
+@keyframes rise{0%{transform:translate3d(0,40px,0);opacity:0}
+  10%{opacity:var(--o,.8)}
+  100%{transform:translate3d(var(--dx,0),-700px,0);opacity:0}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0)}
+  50%{transform:translateY(-30px) rotate(8deg)}}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes pipe{0%{left:-80px;opacity:0}7%{opacity:1}93%{opacity:1}
+  100%{left:104%;opacity:0}}
+@keyframes dashmove{to{stroke-dashoffset:-400}}
+@keyframes toCenter{0%{transform:translate3d(0,0,0);opacity:0}
+  12%{opacity:1}
+  62%{transform:translate3d(var(--mx,0),var(--my,0),0);opacity:1}
+  74%{transform:translate3d(var(--mx,0),var(--my,0),0) scale(.4);opacity:0}
+  100%{opacity:0}}
+@keyframes flashRing{0%,58%{transform:scale(.2);opacity:0}
+  64%{opacity:.9}80%{transform:scale(3.2);opacity:0}100%{opacity:0}}
+@keyframes prodOut{0%,66%{opacity:0;transform:translate3d(0,0,0)}
+  74%{opacity:1}
+  94%{opacity:1;transform:translate3d(var(--px,0),var(--py,0),0)}
+  100%{opacity:0;transform:translate3d(var(--px,0),var(--py,0),0)}}
+@keyframes smoke{0%{transform:translate(0,0) scale(.45);opacity:0}
+  12%{opacity:.85}100%{transform:translate(var(--dx,70px),-540px) scale(2.9);opacity:0}}
+@keyframes puffUp{0%{transform:translate(0,0) scale(.5);opacity:0;background:#b9c3bc}
+  10%{opacity:.9}46%{background:#b9c3bc}
+  58%{background:#cbe86b}
+  100%{transform:translate(var(--dx,120px),-580px) scale(2.7);opacity:0;
+       background:#cbe86b}}
+@keyframes convIn{0%{transform:translate3d(var(--sx,0),var(--sy,0),0);opacity:0}
+  18%{opacity:.85}66%{transform:translate3d(0,0,0);opacity:1}
+  100%{transform:translate3d(0,0,0) scale(.2);opacity:0}}
+@keyframes glowPulse{0%,100%{opacity:.45;box-shadow:0 0 24px rgba(203,232,107,.3)}
+  50%{opacity:1;box-shadow:0 0 70px rgba(203,232,107,.9)}}
+@keyframes rIn{0%{transform:translate3d(var(--fx,0),0,0);opacity:0}
+  12%{opacity:1}
+  46%{transform:translate3d(0,0,0);opacity:1}
+  56%{transform:translate3d(0,0,0) scale(.35);opacity:0}
+  100%{opacity:0}}
+@keyframes dropTravel{0%{left:-70px;opacity:0;background:#e2cf52;border-color:#e2cf52}
+  10%{opacity:1}
+  42%{background:#b9c4be;border-color:#b9c4be}
+  72%{background:#f5f2e9;border-color:#cbe86b}
+  100%{left:104%;opacity:0;background:#cbe86b;border-color:#cbe86b}}
+
+/* --- атом (титул) --- */
+.atom{position:absolute}
+.orbit{position:absolute;inset:0;border-radius:50%;
+  border:4px solid rgba(203,232,107,.42);rotate:var(--a,0deg);
+  animation:spin var(--t,26s) linear infinite}
+.orbit::after{content:'';position:absolute;left:50%;top:-22px;width:44px;height:44px;
+  margin-left:-22px;border-radius:50%;background:#cbe86b;
+  box-shadow:0 0 60px 22px rgba(203,232,107,.65)}
+.nuc{position:absolute;left:50%;top:50%;width:280px;height:280px;
+  translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#cbe86b,#1d6b5f 62%,#0b1210 100%);
+  box-shadow:0 0 220px 70px rgba(29,107,95,.55);
+  animation:pulse 5s ease-in-out infinite}
+.spark{position:absolute;bottom:-20px;width:14px;height:14px;border-radius:50%;
+  background:#cbe86b;animation:rise var(--t,15s) linear infinite}
+
+/* --- сетка связей (план) --- */
+.netsvg{position:absolute;inset:0;width:100%;height:100%}
+.dash{stroke-dasharray:16 22;animation:dashmove 9s linear infinite}
+.nod{animation:blink 4.5s ease-in-out infinite}
+
+/* --- слияние веществ (что это такое) --- */
+.mg{position:absolute;left:50%;top:62%;translate:-50% -50%;width:1000px;height:420px}
+.mdot{position:absolute;border-radius:50%;background:#cbe86b;
+  box-shadow:0 0 34px 10px rgba(203,232,107,.28);
+  animation:toCenter 9s cubic-bezier(.4,0,.2,1) infinite}
+.mflash{position:absolute;left:50%;top:50%;width:300px;height:300px;
+  margin:-150px 0 0 -150px;border-radius:50%;border:5px solid #cbe86b;
+  animation:flashRing 9s ease-out infinite}
+
+/* --- восходящие потоки сырья --- */
+.rp{position:absolute;bottom:-30px;width:34px;height:34px;border-radius:50%;
+  animation:rise var(--t,13s) linear infinite}
+
+/* --- конвейер этапов --- */
+.pipe{position:absolute;left:6%;right:6%;top:82%;height:12px;border-radius:6px;
+  background:linear-gradient(90deg,rgba(203,232,107,.12),rgba(203,232,107,.85),
+             rgba(203,232,107,.12))}
+.gate{position:absolute;top:calc(82% - 90px);width:12px;height:190px;border-radius:6px;
+  background:#cbe86b;opacity:.55;animation:glowPulse 4s ease-in-out infinite}
+.cap{position:absolute;top:calc(82% - 18px);width:40px;height:40px;border-radius:10px;
+  background:#1d6b5f;border:2px solid #cbe86b;
+  animation:pipe var(--t,11s) linear infinite}
+
+/* --- шестерни и цикл (принципы) --- */
+.gear{position:absolute;border-radius:50%;border:20px dashed rgba(63,192,170,.5);
+  animation:spin var(--t,24s) linear infinite}
+.gear.rev{animation-direction:reverse;border-color:rgba(203,232,107,.5)}
+
+/* --- кристаллическая решётка (отрасли) --- */
+.hex{position:absolute;width:210px;height:184px;
+  background:rgba(203,232,107,.30);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  animation:floaty var(--t,9s) ease-in-out infinite}
+
+/* --- катсцена реакции --- */
+.rx{position:absolute;left:50%;top:74%;translate:-50% -50%;width:1200px;height:320px}
+.rdot{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;
+  border-radius:50%;background:#cbe86b;
+  box-shadow:0 0 46px 18px rgba(203,232,107,.55)}
+.rflash{position:absolute;left:50%;top:50%;width:320px;height:320px;
+  margin:-160px 0 0 -160px;border-radius:50%;border:6px solid #cbe86b;
+  animation:flashRing 10s ease-out infinite}
+
+/* --- катсцена серной кислоты --- */
+.droplet{position:absolute;width:40px;height:40px;border-radius:50%;
+  border:4px solid #cbe86b;animation:dropTravel var(--t,9s) linear infinite}
+.stagebar{position:absolute;top:calc(88% - 110px);width:10px;height:190px;
+  border-radius:5px;background:#3fc0aa;opacity:.65;
+  animation:blink 5s ease-in-out infinite}
+
+/* --- горы и заводы (Кыргызстан) --- */
+.mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:52%;opacity:.5;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 100%);
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 100%)}
+.chimney{position:absolute;bottom:0;width:52px;height:var(--h,240px);
+  background:linear-gradient(180deg,rgba(120,150,140,.55),rgba(70,95,88,.35));
+  border-radius:4px 4px 0 0;opacity:.55;
+  transform-origin:bottom center;
+  animation:sway var(--t,7s) ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}
+
+/* ===== катсцены по ключевым словам слайда ===== */
+@keyframes smogBurst{0%{opacity:0;transform:translate(0,0) scale(.5)}
+  18%{opacity:1}70%{opacity:.7}
+  100%{opacity:0;transform:translate(var(--dx,120px),-620px) scale(2.8)}}
+@keyframes reactBurst{0%{transform:translate3d(var(--sx,0),var(--sy,0),0) scale(1);opacity:0}
+  20%{opacity:1}55%{transform:translate3d(0,0,0) scale(.7);opacity:1}
+  70%{transform:translate3d(0,0,0) scale(2.2);opacity:0}100%{opacity:0}}
+@keyframes dropBurst{0%{left:-70px;opacity:0}15%{opacity:1}
+  85%{opacity:1}100%{left:104%;opacity:0}}
+@keyframes flowBurst{0%{transform:translate3d(0,40px,0) scale(.5);opacity:0}
+  25%{opacity:1}100%{transform:translate3d(var(--dx,0),-620px,0) scale(1.6);opacity:0}}
+@keyframes atomBurst{0%{filter:brightness(1)}35%{filter:brightness(2.1)}
+  100%{filter:brightness(1)}}
+
+.bg.cue-smog .puff,.bg.cue-smog .smoke,
+.bg.cue-smog .filt,.bg.cue-smog .chimney{animation:smogBurst 2.8s ease-out infinite}
+/* своя катсцена 11-го слайда: город дымит, смог ползёт */
+.bg.cue-smog .smog{animation:smogRoll 14s linear infinite}
+.bg.cue-smog .plume{animation:plumeRise var(--t,9.5s) ease-out infinite}
+.bg.cue-smog .ctower{animation:sway var(--t,7s) ease-in-out infinite alternate}
+.bg.cue-smog .bld::after{animation:winBlink var(--b,7s) steps(1,end) infinite}
+
+.bg.cue-react .rdot,.bg.cue-react .mflash,
+.bg.cue-react .rflash,.bg.cue-react .rx{animation:reactBurst 2.4s ease-in-out infinite}
+.bg.cue-react .gear,.bg.cue-react .hex,
+.bg.cue-react .conv,.bg.cue-react .mg{animation:reactBurst 3.1s ease-in-out infinite}
+
+.bg.cue-drop .droplet,.bg.cue-drop .stagebar,
+.bg.cue-drop .mdot,.bg.cue-drop .nuc{animation:dropBurst 2.6s linear infinite}
+
+.bg.cue-flow .rp,.bg.cue-flow .cap,.bg.cue-flow .gate,
+.bg.cue-flow .pipe,.bg.cue-flow .dash,
+.bg.cue-flow .nod{animation:flowBurst 2.6s linear infinite}
+.bg.cue-flow .icon,.bg.cue-flow .mtn{animation:flowBurst 3.4s linear infinite}
+
+.bg.cue-atom .nuc{animation:atomBurst 2.6s ease-in-out infinite}
+.bg.cue-atom .orbit,.bg.cue-atom .hex,
+.bg.cue-atom .mdot,.bg.cue-atom .conv{animation:atomBurst 3.2s ease-in-out infinite}
+.bg.cue-atom .spark{animation:rise 5.5s linear infinite}
+.bg.cue-atom .rdot,.bg.cue-atom .rp{animation:atomBurst 2.4s ease-in-out infinite}
+.smoke{position:absolute;width:76px;height:76px;border-radius:50%;
+  background:rgba(190,200,193,.62);animation:smoke var(--t,9s) ease-out infinite}
+
+/* --- экология: грязный → фильтр → чистый --- */
+.puff{position:absolute;width:70px;height:70px;border-radius:50%;
+  animation:puffUp var(--t,11s) linear infinite}
+.filt{position:absolute;top:14%;bottom:8%;width:12px;border-radius:6px;
+  background:repeating-linear-gradient(180deg,#cbe86b 0 18px,transparent 18px 36px);
+  animation:glowPulse 3.6s ease-in-out infinite}
+
+/* --- экология: город слева снизу и стелющийся смог --- */
+/* полоса земли: строго ниже текста, чтобы силуэты не лезли под абзацы */
+.ground{position:absolute;left:0;right:0;bottom:0;height:26%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.55) 18%,#000 46%);
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.55) 18%,#000 46%)}
+
+.city{position:absolute;left:0;bottom:56px;width:min(56%,1060px);height:calc(100% - 56px);
+  opacity:0;animation:cityIn 1100ms cubic-bezier(.2,.8,.2,1) 180ms both}
+@keyframes cityIn{from{opacity:0;transform:translateY(70px)}
+  to{opacity:.95;transform:none}}
+
+.bld{position:absolute;bottom:0;width:var(--w,90px);height:var(--h,140px);
+  background:linear-gradient(180deg,rgba(66,86,78,.94),rgba(24,36,32,.98));
+  border-top:1px solid rgba(150,180,166,.35);
+  border-radius:3px 3px 0 0}
+/* окна: редкие тёплые точки, мигают */
+.bld::after{content:'';position:absolute;inset:9px 7px auto;height:calc(100% - 20px);
+  background-image:radial-gradient(rgba(210,238,122,.95) 1.6px,transparent 1.8px);
+  background-size:15px 20px;opacity:.62;
+  animation:winBlink var(--b,6s) steps(1,end) infinite;
+  animation-delay:var(--bd,0s)}
+@keyframes winBlink{0%,42%{opacity:.55}50%,92%{opacity:.12}100%{opacity:.55}}
+
+/* труба на крыше */
+.ctower{position:absolute;bottom:var(--bh,120px);width:17px;height:var(--th,70px);
+  background:linear-gradient(180deg,rgba(150,178,166,.6),rgba(64,88,79,.4));
+  border-radius:3px 3px 0 0;transform-origin:bottom center;
+  animation:sway var(--t,7s) ease-in-out infinite alternate}
+
+/* столб дыма из трубы: поднимается и растворяется внутри полосы */
+.plume{position:absolute;width:64px;height:64px;border-radius:50%;
+  background:rgba(206,214,205,.82);filter:blur(2.5px);opacity:0;
+  animation:plumeRise var(--t,9s) ease-out infinite;
+  animation-delay:var(--pd,0s)}
+@keyframes plumeRise{
+  0%{opacity:0;transform:translate(0,0) scale(.42)}
+  14%{opacity:.9}
+  60%{opacity:.5;transform:translate(var(--dx,50px),-108px) scale(1.7)}
+  100%{opacity:0;transform:translate(calc(var(--dx,50px) * 1.8),-178px) scale(2.4)}}
+
+/* смог: мягкие пятна ползут вправо вдоль земли */
+.smog{position:absolute;left:-16%;bottom:var(--sm,40px);width:var(--sw,520px);
+  height:var(--sh,170px);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(186,196,184,.72),rgba(126,140,128,.3) 64%,transparent 82%);
+  filter:blur(15px);opacity:0;
+  animation:smogRoll var(--t,16s) linear infinite;
+  animation-delay:var(--sd,0s)}
+@keyframes smogRoll{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.65)}
+  14%{opacity:.95}
+  70%{opacity:.72;transform:translate3d(48vw,-4%,0) scale(1.2)}
+  100%{opacity:0;transform:translate3d(96vw,-8%,0) scale(1.45)}}
+
+/* --- профессии --- */
+.icon{position:absolute;animation:floaty var(--t,8s) ease-in-out infinite}
+
+/* --- финал --- */
+.conv{position:absolute;width:24px;height:24px;border-radius:50%;background:#cbe86b;
+  animation:convIn var(--t,7s) ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .bg *{animation:none!important;opacity:.25!important}
+  .bg .city{opacity:.6!important;animation:none!important;transform:none!important}
+  .bg .plume{display:none!important}
+  .bg .smog{opacity:.35!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+<div class="slide" data-i="0" data-cue="atom"><div class="canvas"><section id="cover" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:40px"><div class="bg"><div class="cine"><i style="--tx:-900px;--ty:-380px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:880px;--ty:-420px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-820px;--ty:400px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:860px;--ty:430px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-520px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:-460px;--ty:460px;--sz:290px;--c:#cbe86b;--cd:275ms"></i><i style="--tx:460px;--ty:-460px;--sz:150px;--c:#cbe86b;--cd:330ms"></i></div>
+  <div class="atom" style="right:-120px;top:120px;width:780px;height:780px;opacity:.9">
+    <i class="orbit" style="--a:0deg;--t:30s"></i>
+    <i class="orbit" style="--a:62deg;--t:40s"></i>
+    <i class="orbit" style="--a:124deg;--t:52s"></i>
+    <span class="nuc"></span>
+  </div>
+  <i class="spark" style="left:9%;--dx:40px;--o:0.45;--t:15s;animation-delay:0s"></i><i class="spark" style="left:24%;--dx:-30px;--o:0.28;--t:18s;animation-delay:3s"></i><i class="spark" style="left:41%;--dx:60px;--o:0.34;--t:13s;animation-delay:6s"></i><i class="spark" style="left:58%;--dx:-50px;--o:0.38;--t:17s;animation-delay:2s"></i><i class="spark" style="left:74%;--dx:30px;--o:0.28;--t:20s;animation-delay:8s"></i><i class="spark" style="left:88%;--dx:-20px;--o:0.32;--t:16s;animation-delay:11s"></i>
+</div>
+<div style="display:flex;align-items:center;gap:16px">
+<span style="font-size:24px;letter-spacing:0.18em;text-transform:uppercase;color:#cbe86b">Школьный проект</span>
+<span style="width:64px;height:1px;background:#3d4a44"></span>
+<span style="font-size:24px;color:#a9b5ae">Химия · 9–11 класс</span>
+</div>
+<h1 style="font-family:Unbounded, Inter, sans-serif;font-size:112px;font-weight:500;line-height:1.02;letter-spacing:-0.02em;margin:0;max-width:1200px">Химическое<br>производство</h1>
+<p style="font-size:32px;line-height:1.4;color:#c9d3cd;margin:0;max-width:900px">Как из сырья получают вещества, без которых не работают медицина, транспорт и строительство</p>
+<div style="display:flex;gap:12px">
+<span style="font-size:24px;color:#131c19;background:#cbe86b;padding:8px 24px;border-radius:999px">сырьё</span>
+<span style="font-size:24px;border:1px solid #3d4a44;padding:8px 24px;border-radius:999px">реакция</span>
+<span style="font-size:24px;border:1px solid #3d4a44;padding:8px 24px;border-radius:999px">продукт</span>
+</div>
+<div style="position:absolute;right:128px;top:210px;display:flex;flex-direction:column;gap:16px;opacity:0.9">
+<div style="width:160px;height:160px;border:1px solid #3d4a44;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:64px;color:#cbe86b">H</span>
+<span style="font-size:24px;color:#7d8a84">1</span>
+</div>
+<div style="width:160px;height:160px;border:1px solid #3d4a44;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:64px">O</span>
+<span style="font-size:24px;color:#7d8a84">8</span>
+</div>
+<div style="width:160px;height:160px;background:#1d6b5f;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:64px;color:#f5f2e9">S</span>
+<span style="font-size:24px;color:#bcd4cd">16</span>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#8b978f">Миру нужен продукт — и химия объясняет, как его получить</p>
+
+</section></div></div><div class="slide" data-i="1" data-cue="flow"><div class="canvas"><section id="plan" style="background:#f5f2e9;color:#131c19;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:64px"><div class="bg"><div class="cine"><i style="--tx:-1040px;--ty:0px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1040px;--ty:0px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:520px;--ty:430px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:-520px;--ty:430px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div>
+  <svg class="netsvg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <g fill="none" stroke="#2fa08e" stroke-width="4" opacity=".42">
+      <path class="dash" d="M60 900 L380 640 L720 760 L1040 470 L1380 640 L1860 420"/>
+      <path class="dash" style="animation-duration:13s" d="M120 260 L460 150 L820 290 L1160 120 L1520 250 L1880 130"/>
+      <path class="dash" style="animation-duration:16s;animation-direction:reverse" d="M300 1080 L560 820 L900 900 L1240 780"/>
+    </g>
+    <g fill="#cbe86b" opacity=".5">
+      <circle class="nod" cx="380" cy="640" r="11"/><circle class="nod" cx="720" cy="760" r="9"/><circle class="nod" cx="1040" cy="470" r="12"/><circle class="nod" cx="1380" cy="640" r="9"/><circle class="nod" cx="460" cy="150" r="10"/><circle class="nod" cx="820" cy="290" r="11"/><circle class="nod" cx="1160" cy="120" r="9"/><circle class="nod" cx="1520" cy="250" r="10"/><circle class="nod" cx="560" cy="820" r="8"/><circle class="nod" cx="1240" cy="780" r="9"/>
+    </g>
+  </svg>
+</div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0">План выступления</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">01</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Что такое химическое производство</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">02</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Сырьё и четыре этапа производства</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">03</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Принципы и примеры отраслей</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">04</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Типы реакций на заводах</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">05</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Пример: получение серной кислоты</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">06</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Химическое производство в Кыргызстане</p>
+</div>
+<div style="display:flex;gap:24px;align-items:flex-start;border-top:1px solid #d6d2c4;padding-top:24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px;color:#1d6b5f">07</span>
+<p style="font-size:32px;line-height:1.35;margin:0">Экология, профессии и выводы</p>
+</div>
+</div>
+
+</section></div></div><div class="slide" data-i="2" data-cue="atom"><div class="canvas"><section id="what" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-1000px;--ty:-260px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1000px;--ty:-300px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-940px;--ty:320px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:960px;--ty:340px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-540px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:0px;--ty:540px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div>
+  <div class="mg"><span class="mdot" style="position:absolute;left:40px;top:120px;width:110px;height:110px;--mx:390px;--my:90px;animation-delay:0.0s"></span><span class="mdot" style="position:absolute;left:40px;top:270px;width:110px;height:110px;--mx:390px;--my:-60px;animation-delay:0.35s"></span><span class="mdot" style="position:absolute;left:820px;top:120px;width:110px;height:110px;--mx:-390px;--my:90px;animation-delay:0.7s"></span><span class="mdot" style="position:absolute;left:820px;top:270px;width:110px;height:110px;--mx:-390px;--my:-60px;animation-delay:1.0499999999999998s"></span><span class="mflash"></span></div>
+</div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0;max-width:1300px">Химическое производство — это промышленность, где сырьё превращают в нужные вещества с помощью химических реакций</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#1d6b5f;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<span style="font-size:24px;letter-spacing:0.12em;text-transform:uppercase;color:#cbe86b">Отличие</span>
+<p style="font-size:32px;line-height:1.4;margin:0">Не меняет форму, а меняет <b>состав</b>: из одного вещества получается другое</p>
+</div>
+<div style="flex:1;background:#24302b;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<span style="font-size:24px;letter-spacing:0.12em;text-transform:uppercase;color:#cbe86b">Главный закон</span>
+<p style="font-size:32px;line-height:1.4;margin:0">Атомы не исчезают — они <b>перегруппируются</b>. Масса веществ до и после реакции равна</p>
+</div>
+<div style="flex:1;background:#24302b;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<span style="font-size:24px;letter-spacing:0.12em;text-transform:uppercase;color:#cbe86b">Результат</span>
+<p style="font-size:32px;line-height:1.4;margin:0">Продукт, который нельзя найти в природе в готовом виде: пластмасса, удобрение, бензин</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#8b978f">Химическое производство = наука + технология + экономика</p>
+
+</section></div></div><div class="slide" data-i="3" data-cue="flow"><div class="canvas"><section id="raw" style="background:#f5f2e9;color:#131c19;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-1040px;--ty:0px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1040px;--ty:0px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:520px;--ty:430px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:-520px;--ty:430px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><span class="rp" style="left:15%;background:#1d6b5f;--dx:-26px;--o:.35;--t:12.0s;animation-delay:0.0s"></span><span class="rp" style="left:15%;background:#1d6b5f;--dx:0px;--o:.35;--t:12.9s;animation-delay:2.1s"></span><span class="rp" style="left:15%;background:#1d6b5f;--dx:26px;--o:.35;--t:13.8s;animation-delay:4.2s"></span><span class="rp" style="left:15%;background:#1d6b5f;--dx:-26px;--o:.35;--t:14.7s;animation-delay:6.3s"></span><span class="rp" style="left:15%;background:#1d6b5f;--dx:0px;--o:.35;--t:15.6s;animation-delay:8.4s"></span><span class="rp" style="left:47%;background:#b07d2a;--dx:-26px;--o:.35;--t:13.0s;animation-delay:1.4s"></span><span class="rp" style="left:47%;background:#b07d2a;--dx:0px;--o:.35;--t:13.9s;animation-delay:3.5s"></span><span class="rp" style="left:47%;background:#b07d2a;--dx:26px;--o:.35;--t:14.8s;animation-delay:5.6s"></span><span class="rp" style="left:47%;background:#b07d2a;--dx:-26px;--o:.35;--t:15.7s;animation-delay:7.7s"></span><span class="rp" style="left:47%;background:#b07d2a;--dx:0px;--o:.35;--t:16.6s;animation-delay:9.8s"></span><span class="rp" style="left:79%;background:#3f7fae;--dx:-26px;--o:.35;--t:14.0s;animation-delay:2.8s"></span><span class="rp" style="left:79%;background:#3f7fae;--dx:0px;--o:.35;--t:14.9s;animation-delay:4.9s"></span><span class="rp" style="left:79%;background:#3f7fae;--dx:26px;--o:.35;--t:15.8s;animation-delay:7.0s"></span><span class="rp" style="left:79%;background:#3f7fae;--dx:-26px;--o:.35;--t:16.7s;animation-delay:9.1s"></span><span class="rp" style="left:79%;background:#3f7fae;--dx:0px;--o:.35;--t:17.6s;animation-delay:11.2s"></span></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0">Сырьё: три источника всех веществ</h2>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+<div style="display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #ddd8c8;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#1d6b5f">01</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Минеральное</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#4c5650">Руды, соли, известняк, сера, песок, глина. Основа металлургии и силикатной промышленности</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #ddd8c8;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#1d6b5f">02</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Органическое</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#4c5650">Нефть, природный газ, каменный уголь, древесина. Сырьё для пластмасс и топлива</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #ddd8c8;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#1d6b5f">03</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Воздух и вода</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#4c5650">Кислород, азот, водород. Самые дешёвые и самые доступные реагенты</p>
+</div>
+</div>
+<div style="display:flex;gap:16px;align-items:center;background:#e6efc4;border-radius:16px;padding:24px 32px">
+<p style="font-size:28px;margin:0"><b>Идея:</b> чем ближе завод к сырью и энергии, тем дешевле продукт — поэтому комбинаты строят у месторождений и рек</p>
+</div>
+
+</section></div></div><div class="slide" data-i="4" data-cue="flow"><div class="canvas"><section id="stages" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:64px"><div class="bg"><div class="cine"><i style="--tx:-1040px;--ty:0px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1040px;--ty:0px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:520px;--ty:430px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:-520px;--ty:430px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><div class="pipe"></div><span class="gate" style="left:22%;animation-delay:0.0s"></span><span class="gate" style="left:42%;animation-delay:0.5s"></span><span class="gate" style="left:62%;animation-delay:1.0s"></span><span class="gate" style="left:82%;animation-delay:1.5s"></span><span class="cap" style="--t:11s;animation-delay:0.0s"></span><span class="cap" style="--t:11s;animation-delay:2.1s"></span><span class="cap" style="--t:11s;animation-delay:4.2s"></span><span class="cap" style="--t:11s;animation-delay:6.3s"></span><span class="cap" style="--t:11s;animation-delay:8.4s"></span><span class="cap" style="--t:11s;animation-delay:10.5s"></span></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0">Четыре этапа любого химического производства</h2>
+<div style="display:flex;align-items:stretch;gap:0">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:40px 32px;border:1px solid #3d4a44;border-radius:24px 0 0 24px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#cbe86b">1</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Подготовка сырья</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">Дробление, очистка, обогащение, сушка. Чем чище сырьё, тем лучше реакция</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:40px 32px;border:1px solid #3d4a44;border-left:none">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#cbe86b">2</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Химическая реакция</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">В печи, реакторе или колонне. Температура, давление, катализатор</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:40px 32px;border:1px solid #3d4a44;border-left:none">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#cbe86b">3</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Разделение смеси</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">Фильтрация, перегонка, абсорбция. Отделяем продукт от примесей</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:40px 32px;background:#1d6b5f;border-radius:0 24px 24px 0">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:88px;line-height:1;color:#f5f2e9">4</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Очистка продукта</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#d4e6e0">Сушка, гранулирование, фасовка. Продукт готов к отправке</p>
+</div>
+</div>
+<p style="font-size:28px;color:#8b978f;margin:0">Пропустишь любой этап — получишь грязный или опасный продукт</p>
+
+</section></div></div><div class="slide" data-i="5" data-cue="react"><div class="canvas"><section id="principles" style="background:#f5f2e9;color:#131c19;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-1000px;--ty:-260px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1000px;--ty:-300px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-940px;--ty:320px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:960px;--ty:340px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-540px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:0px;--ty:540px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div>
+  <div class="gear" style="left:-90px;top:-110px;width:340px;height:340px;--t:30s"></div>
+  <div class="gear rev" style="left:120px;top:150px;width:190px;height:190px;--t:22s"></div>
+  <div class="gear" style="right:-120px;bottom:-140px;width:420px;height:420px;--t:40s"></div>
+  <div class="gear rev" style="right:190px;bottom:120px;width:150px;height:150px;--t:19s"></div>
+</div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0;max-width:1200px">Три принципа, которые делают производство выгодным и безопасным</h2>
+<div style="display:flex;flex-direction:column;gap:0">
+<div style="display:flex;gap:40px;align-items:baseline;padding:32px 0;border-top:1px solid #d6d2c4">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f;width:64px;flex:none">01</span>
+<h3 style="font-size:40px;font-weight:600;margin:0;flex:none;width:360px">Скорость</h3>
+<p style="font-size:32px;line-height:1.35;margin:0;color:#4c5650">Катализаторы, высокая температура и давление — реакция идёт быстрее, завод выпускает больше</p>
+</div>
+<div style="display:flex;gap:40px;align-items:baseline;padding:32px 0;border-top:1px solid #d6d2c4">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f;width:64px;flex:none">02</span>
+<h3 style="font-size:40px;font-weight:600;margin:0;flex:none;width:360px">Выход</h3>
+<p style="font-size:32px;line-height:1.35;margin:0;color:#4c5650">Повторное использование отходов и теплообмен: меньше сырья уходит впустую</p>
+</div>
+<div style="display:flex;gap:40px;align-items:baseline;padding:32px 0;border-top:1px solid #d6d2c4">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f;width:64px;flex:none">03</span>
+<h3 style="font-size:40px;font-weight:600;margin:0;flex:none;width:360px">Безопасность</h3>
+<p style="font-size:32px;line-height:1.35;margin:0;color:#4c5650">Непрерывный процесс в закрытых аппаратах вместо ручной работы с опасными веществами</p>
+</div>
+</div>
+
+</section></div></div><div class="slide" data-i="6" data-cue="react"><div class="canvas"><section id="examples" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg" style="opacity:.75"><div class="cine"><i style="--tx:-1000px;--ty:-260px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1000px;--ty:-300px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-940px;--ty:320px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:960px;--ty:340px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-540px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:0px;--ty:540px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><span class="hex" style="left:70px;top:90px;--t:7.0s;animation-delay:0.0s"></span><span class="hex" style="left:250px;top:40px;--t:8.7s;animation-delay:0.4s"></span><span class="hex" style="left:430px;top:120px;--t:10.4s;animation-delay:0.8s"></span><span class="hex" style="left:1470px;top:70px;--t:12.1s;animation-delay:1.2s"></span><span class="hex" style="left:1650px;top:150px;--t:13.8s;animation-delay:1.6s"></span><span class="hex" style="left:1560px;top:30px;--t:7.0s;animation-delay:2.0s"></span><span class="hex" style="left:90px;top:520px;--t:8.7s;animation-delay:2.4s"></span><span class="hex" style="left:260px;top:600px;--t:10.4s;animation-delay:2.8s"></span><span class="hex" style="left:1560px;top:560px;--t:12.1s;animation-delay:3.2s"></span><span class="hex" style="left:1720px;top:620px;--t:13.8s;animation-delay:3.6s"></span></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0">Отрасли химической промышленности</h2>
+<table style="width:100%;font-size:28px;color:#f5f2e9">
+<tr style="background:#1d2b26">
+<th style="font-weight:400;color:#8b978f;padding:16px 24px 16px 0">Отрасль</th>
+<th style="font-weight:400;color:#8b978f;padding:16px 24px">Сырьё</th>
+<th style="font-weight:400;color:#8b978f;padding:16px 0 16px 24px">Что получают</th>
+</tr>
+<tr>
+<td style="padding:24px 24px 24px 0;color:#ffffff">Основной синтез</td>
+<td style="padding:24px;color:#a9b5ae">Сера, соли, воздух</td>
+<td style="padding:24px 0 24px 24px;color:#cbe86b">Серная кислота, аммиак, сода</td>
+</tr>
+<tr>
+<td style="padding:24px 24px 24px 0;color:#ffffff">Металлургия</td>
+<td style="padding:24px;color:#a9b5ae">Руды, кокс</td>
+<td style="padding:24px 0 24px 24px;color:#cbe86b">Чугун, сталь, алюминий</td>
+</tr>
+<tr>
+<td style="padding:24px 24px 24px 0;color:#ffffff">Нефтехимия</td>
+<td style="padding:24px;color:#a9b5ae">Нефть, природный газ</td>
+<td style="padding:24px 0 24px 24px;color:#cbe86b">Бензин, полиэтилен, каучук</td>
+</tr>
+<tr>
+<td style="padding:24px 24px 24px 0;color:#ffffff">Силикатная</td>
+<td style="padding:24px;color:#a9b5ae">Песок, глина, известняк</td>
+<td style="padding:24px 0 24px 24px;color:#cbe86b">Стекло, керамика, цемент</td>
+</tr>
+<tr>
+<td style="padding:24px 24px 0 0;color:#ffffff">Основная органика</td>
+<td style="padding:24px 24px 0;color:#a9b5ae">Нефть, уголь</td>
+<td style="padding:24px 0 0 24px;color:#cbe86b">Спирты, кислоты, растворители</td>
+</tr>
+</table>
+
+</section></div></div><div class="slide" data-i="7" data-cue="react"><div class="canvas"><section id="reactions" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-1000px;--ty:-260px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1000px;--ty:-300px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-940px;--ty:320px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:960px;--ty:340px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-540px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:0px;--ty:540px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><div class="rx"><span class="rdot" style="top:calc(50% + -42px);--fx:-430px;animation:rIn 10s cubic-bezier(.5,0,.3,1) infinite"></span><span class="rdot" style="top:calc(50% + 42px);--fx:-430px;animation:rIn 10s cubic-bezier(.5,0,.3,1) infinite"></span><span class="rdot" style="top:calc(50% + -42px);--fx:430px;animation:rIn 10s cubic-bezier(.5,0,.3,1) infinite"></span><span class="rdot" style="top:calc(50% + 42px);--fx:430px;animation:rIn 10s cubic-bezier(.5,0,.3,1) infinite"></span><span class="rflash"></span><span class="rdot" style="top:calc(50% + -30px);--px:-320px;--py:-60px;animation:prodOut 10s ease-out infinite"></span><span class="rdot" style="top:calc(50% + 34px);--px:-170px;--py:68px;animation:prodOut 10s ease-out infinite"></span><span class="rdot" style="top:calc(50% + -34px);--px:170px;--py:-68px;animation:prodOut 10s ease-out infinite"></span><span class="rdot" style="top:calc(50% + 30px);--px:320px;--py:60px;animation:prodOut 10s ease-out infinite"></span></div></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0">Типы реакций, на которых держится промышленность</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+<div style="background:#24302b;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<h3 style="font-size:32px;font-weight:600;margin:0">Соединение</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">Из двух веществ — одно. Так получают кислоты и оксиды</p>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;margin:0;color:#cbe86b">S + O₂ → SO₂</p>
+</div>
+<div style="background:#24302b;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<h3 style="font-size:32px;font-weight:600;margin:0">Разложение</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">Одно вещество — на несколько. Так обжигают руды и получают известь</p>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;margin:0;color:#cbe86b">CaCO₃ → CaO + CO₂</p>
+</div>
+<div style="background:#24302b;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<h3 style="font-size:32px;font-weight:600;margin:0">Замещение</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#a9b5ae">Активный металл вытесняет менее активный из соединения</p>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;margin:0;color:#cbe86b">Fe + CuSO₄ → Cu + FeSO₄</p>
+</div>
+<div style="background:#1d6b5f;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:16px">
+<h3 style="font-size:32px;font-weight:600;margin:0">Обмен</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#d4e6e0">Два вещества обмениваются частями. Основа получения солей</p>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;margin:0;color:#f5f2e9">NaOH + HCl → NaCl + H₂O</p>
+</div>
+</div>
+
+</section></div></div><div class="slide" data-i="8" data-cue="drop"><div class="canvas"><section id="sulfuric" style="background:#f5f2e9;color:#131c19;font-family:Inter, Arial, sans-serif;padding:112px 128px 160px;display:flex;flex-direction:column;gap:40px"><div class="bg" style="opacity:.85"><div class="cine"><i style="--tx:-980px;--ty:-220px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:980px;--ty:220px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-560px;--ty:440px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:560px;--ty:-440px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:520px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:-980px;--ty:260px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><span class="stagebar" style="left:24%;animation-delay:0.0s"></span><span class="stagebar" style="left:50%;animation-delay:0.7s"></span><span class="stagebar" style="left:76%;animation-delay:1.4s"></span><div class="pipe" style="top:86%"></div><span class="droplet" style="top:78%;--t:9s;animation-delay:0.0s"></span><span class="droplet" style="top:80%;--t:9s;animation-delay:1.5s"></span><span class="droplet" style="top:82%;--t:9s;animation-delay:3.0s"></span><span class="droplet" style="top:78%;--t:9s;animation-delay:4.5s"></span><span class="droplet" style="top:80%;--t:9s;animation-delay:6.0s"></span><span class="droplet" style="top:82%;--t:9s;animation-delay:7.5s"></span></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:56px;font-weight:500;line-height:1.1;margin:0">Пример: контактный способ получения серной кислоты</h2>
+<div style="display:flex;align-items:stretch;gap:16px">
+<div style="flex:1;background:#ffffff;border:1px solid #ddd8c8;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f">1 · обжиг</span>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;line-height:1.3;margin:0">S + O₂ → SO₂</p>
+<p style="font-size:24px;line-height:1.35;margin:0;color:#5c665f">Сера горит в потоке воздуха, выделяется тепло</p>
+</div>
+<div style="flex:1;background:#ffffff;border:1px solid #ddd8c8;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f">2 · катализ</span>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;line-height:1.3;margin:0">2SO₂ + O₂ ⇄ 2SO₃</p>
+<p style="font-size:24px;line-height:1.35;margin:0;color:#5c665f">Катализатор V₂O₅, около 450–500 °C</p>
+</div>
+<div style="flex:1;background:#ffffff;border:1px solid #ddd8c8;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f">3 · абсорбция</span>
+<p style="font-family:Unbounded, Inter, sans-serif;font-size:32px;line-height:1.3;margin:0">SO₃ + H₂O → H₂SO₄</p>
+<p style="font-size:24px;line-height:1.35;margin:0;color:#5c665f">SO₃ поглощают концентрированной кислотой</p>
+</div>
+</div>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#e6efc4;border-radius:16px;padding:24px 32px">
+<p style="font-size:28px;line-height:1.35;margin:0"><b>Почему катализатор?</b> Без него реакция с кислородом идёт слишком медленно — завод не успевает выпускать продукт</p>
+</div>
+<div style="flex:1;background:#1d6b5f;border-radius:16px;padding:24px 32px">
+<p style="font-size:28px;line-height:1.35;margin:0;color:#f5f2e9"><b>Где применяют?</b> Удобрения, аккумуляторы, очистка металлов, производство красок и лекарств</p>
+</div>
+</div>
+
+</section></div></div><div class="slide" data-i="9" data-cue="flow"><div class="canvas"><section id="kyrgyzstan" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:112px 128px 160px;display:flex;flex-direction:column;gap:40px"><div class="bg"><div class="cine"><i style="--tx:-760px;--ty:-440px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:760px;--ty:-460px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-700px;--ty:420px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:700px;--ty:400px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-560px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:180px;--ty:520px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div>
+  <svg class="mtn" viewBox="0 0 1920 560" preserveAspectRatio="none">
+    <path d="M0 560 L0 360 L180 210 L330 330 L520 140 L700 330 L900 190 L1080 350
+             L1280 170 L1460 330 L1650 220 L1920 380 L1920 560 Z"
+          fill="#2fa08e" opacity=".30"/>
+    <path d="M0 560 L0 440 L240 320 L430 420 L640 280 L860 420 L1080 320 L1320 440
+             L1520 330 L1740 450 L1920 380 L1920 560 Z"
+          fill="#3fc0aa" opacity=".22"/>
+  </svg>
+  <span class="chimney" style="left:16%;--h:250px"></span><span class="chimney" style="left:22%;--h:190px"></span><span class="chimney" style="left:64%;--h:280px"></span><span class="chimney" style="left:70%;--h:210px"></span><span class="smoke" style="left:16%;bottom:240px;--dx:90px;--t:10s;animation-delay:0.0s"></span><span class="smoke" style="left:16%;bottom:240px;--dx:60px;--t:12s;animation-delay:4.0s"></span><span class="smoke" style="left:22%;bottom:180px;--dx:-70px;--t:11s;animation-delay:2.0s"></span><span class="smoke" style="left:64%;bottom:270px;--dx:100px;--t:13s;animation-delay:1.0s"></span><span class="smoke" style="left:64%;bottom:270px;--dx:40px;--t:9s;animation-delay:5.0s"></span><span class="smoke" style="left:70%;bottom:200px;--dx:-80px;--t:12s;animation-delay:3.0s"></span>
+</div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:56px;font-weight:500;line-height:1.1;margin:0">Химическое производство в Кыргызстане</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#24302b;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Кара-Балта</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Удобрения и редкие металлы</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#a9b5ae">Фосфорные удобрения (аммофос), переработка редкоземельного сырья</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#24302b;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Кадамжай</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Сурьмяный комбинат</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#a9b5ae">Металлическая сурьма и её соединения — с 1936 года</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#24302b;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Хайдаркан</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Ртутный комбинат</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#a9b5ae">Ртуть и плавиковый шпат (флюорит) из руд Ферганского хребта</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#24302b;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Кант · Ош</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Цементные заводы</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#a9b5ae">Кантский и Араванский заводы: портландцемент из местного известняка</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#24302b;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Жалал-Абад</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Нефть и газ</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#a9b5ae">«Кыргызнефтегаз» и нефтеперерабатывающий завод: бензин, мазут</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#1d6b5f;border-radius:20px;padding:32px">
+<span style="font-size:24px;letter-spacing:0.1em;text-transform:uppercase;color:#cbe86b">Бишкек</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Аффинажный завод</h3>
+<p style="font-size:24px;line-height:1.4;margin:0;color:#d4e6e0">«Кыргызалтын»: очистка золота до 99,9 % химическими методами</p>
+</div>
+</div>
+<div style="display:flex;gap:24px;align-items:stretch">
+<div style="flex:1;background:#e6efc4;border-radius:16px;padding:24px 32px">
+<p style="font-size:26px;line-height:1.35;margin:0;color:#131c19"><b>Сильная сторона:</b> своё сырьё — руды, известняк, нефть, золото</p>
+</div>
+<div style="flex:1;background:#24302b;border-radius:16px;padding:24px 32px">
+<p style="font-size:26px;line-height:1.35;margin:0;color:#c9d3cd"><b>Проблема:</b> часть заводов стоит или работает не на полную мощность, химикаты часто ввозят</p>
+</div>
+</div>
+
+</section></div></div><div class="slide" data-i="10" data-cue=""><div class="canvas"><section id="ecology" style="background:#131c19;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-760px;--ty:-440px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:760px;--ty:-460px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-700px;--ty:420px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:700px;--ty:400px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-560px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:180px;--ty:520px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><div class="ground"><span class="haze"></span><div class="city"><span class="bld" style="left:0%;--w:104px;--h:118px;--b:7.0s;--bd:0.0s"></span><span class="bld" style="left:6%;--w:78px;--h:158px;--b:5.6s;--bd:1.2s"></span><span class="bld" style="left:12%;--w:92px;--h:98px;--b:8.2s;--bd:2.4s"></span><span class="bld" style="left:17%;--w:66px;--h:134px;--b:6.4s;--bd:0.6s"></span><span class="bld" style="left:22%;--w:116px;--h:148px;--b:7.6s;--bd:3.1s"></span><span class="bld" style="left:28%;--w:82px;--h:110px;--b:5.2s;--bd:1.8s"></span><span class="bld" style="left:34%;--w:98px;--h:92px;--b:8.8s;--bd:2.0s"></span><span class="bld" style="left:40%;--w:74px;--h:142px;--b:6.0s;--bd:4.2s"></span><span class="bld" style="left:45%;--w:90px;--h:124px;--b:7.2s;--bd:5.4s"></span><span class="ctower" style="left:8.4%;--bh:158px;--th:44px;--t:7.5s"></span><span class="ctower" style="left:19.2%;--bh:134px;--th:36px;--t:6.2s"></span><span class="ctower" style="left:30.2%;--bh:148px;--th:42px;--t:8.4s"></span><span class="ctower" style="left:41.8%;--bh:142px;--th:38px;--t:7.0s"></span></div><span class="plume" style="left:8.9%;bottom:240px;--dx:74px;--t:9.5s;--pd:0.0s"></span><span class="plume" style="left:8.9%;bottom:240px;--dx:40px;--t:11.0s;--pd:3.6s"></span><span class="plume" style="left:30.7%;bottom:238px;--dx:92px;--t:10.5s;--pd:1.4s"></span><span class="plume" style="left:30.7%;bottom:238px;--dx:54px;--t:12.5s;--pd:5.2s"></span><span class="plume" style="left:19.7%;bottom:226px;--dx:-60px;--t:11.5s;--pd:2.6s"></span><span class="plume" style="left:42.3%;bottom:232px;--dx:66px;--t:10.0s;--pd:4.4s"></span><span class="smog" style="--sm:26px;--sw:560px;--sh:140px;--t:15s;--sd:0.0s"></span><span class="smog" style="--sm:92px;--sw:460px;--sh:110px;--t:18s;--sd:4.0s"></span><span class="smog" style="--sm:48px;--sw:500px;--sh:124px;--t:13s;--sd:8.0s"></span></div></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0;max-width:1200px">Обратная сторона: химия может и загрязнять, и спасать</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:24px;border-top:3px solid #cbe86b;padding-top:32px">
+<h3 style="font-size:40px;font-weight:600;margin:0">Риски</h3>
+<ul style="font-size:28px;line-height:1.5;margin:0;padding-left:32px;color:#c9d3cd">
+<li>Выбросы газов и пыли в атмосферу</li>
+<li>Сточные воды с тяжёлыми металлами</li>
+<li>Твёрдые отходы и старые свалки</li>
+<li>Аварии на трубопроводах и хранилищах</li>
+</ul>
+</div>
+<div style="display:flex;flex-direction:column;gap:24px;border-top:3px solid #1d6b5f;padding-top:32px">
+<h3 style="font-size:40px;font-weight:600;margin:0;color:#cbe86b">Решения</h3>
+<ul style="font-size:28px;line-height:1.5;margin:0;padding-left:32px;color:#c9d3cd">
+<li>Очистные фильтры и замкнутый цикл воды</li>
+<li>Безотходные технологии и рециклинг</li>
+<li>Переход на «зелёный» водород и энергию солнца</li>
+<li>Постоянный экологический мониторинг</li>
+</ul>
+</div>
+</div>
+<p style="font-size:28px;line-height:1.35;margin:0;color:#8b978f;max-width:1400px">Современный принцип — «зелёная химия»: меньше сырья, меньше энергии, меньше отходов при том же продукте</p>
+
+</section></div></div><div class="slide" data-i="11" data-cue="flow"><div class="canvas"><section id="jobs" style="background:#f5f2e9;color:#131c19;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px"><div class="bg"><div class="cine"><i style="--tx:-1040px;--ty:0px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1040px;--ty:0px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:520px;--ty:430px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:-520px;--ty:430px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:520px;--ty:-430px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div><span class="icon" style="left:8%;top:16%;width:120px;height:56px;border-radius:28px;background:rgba(29,107,95,.14);--t:8s;animation-delay:0.0s"></span><span class="icon" style="right:9%;top:14%;width:96px;height:96px;border-radius:50%;border:10px dashed rgba(29,107,95,.16);--t:11s;animation-delay:0.8s"></span><span class="icon" style="left:11%;bottom:14%;width:110px;height:64px;border-radius:8px;background:rgba(176,125,42,.14);--t:9.5s;animation-delay:1.6s"></span><span class="icon" style="right:11%;bottom:16%;width:78px;height:110px;border-radius:12px;background:rgba(63,127,174,.14);--t:10.5s;animation-delay:2.4s"></span></div>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.1;margin:0;max-width:1300px">Где ещё пригодится химия: примеры и профессии</h2>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+<div style="display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #ddd8c8;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f">МЕДИЦИНА</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Лекарства</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#4c5650">Синтез действующих веществ, витаминов, антибиотиков и вакцин</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#ffffff;border:1px solid #ddd8c8;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#1d6b5f">ТРАНСПОРТ</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Топливо</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#4c5650">Бензин и дизель из нефти, аккумуляторы для электромобилей</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#1d6b5f;border-radius:24px;padding:40px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:24px;color:#cbe86b">СТРОИТЕЛЬСТВО</span>
+<h3 style="font-family:Unbounded, Inter, sans-serif;font-size:32px;font-weight:500;margin:0">Материалы</h3>
+<p style="font-size:28px;line-height:1.4;margin:0;color:#d4e6e0">Цемент, стекло, утеплители, краски и полимерные трубы</p>
+</div>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<span style="font-size:24px;border:1px solid #c9c4b2;border-radius:999px;padding:8px 24px">Химик-технолог</span>
+<span style="font-size:24px;border:1px solid #c9c4b2;border-radius:999px;padding:8px 24px">Инженер-эколог</span>
+<span style="font-size:24px;border:1px solid #c9c4b2;border-radius:999px;padding:8px 24px">Лаборант-аналитик</span>
+<span style="font-size:24px;border:1px solid #c9c4b2;border-radius:999px;padding:8px 24px">Аппаратчик</span>
+<span style="font-size:24px;border:1px solid #c9c4b2;border-radius:999px;padding:8px 24px">Технолог нефтепереработки</span>
+</div>
+
+</section></div></div><div class="slide" data-i="12" data-cue="react"><div class="canvas"><section id="end" style="background:#1d6b5f;color:#f5f2e9;font-family:Inter, Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:48px"><div class="bg" style="opacity:.8"><div class="cine"><i style="--tx:-1000px;--ty:-260px;--sz:150px;--c:#cbe86b;--cd:0ms"></i><i style="--tx:1000px;--ty:-300px;--sz:220px;--c:#cbe86b;--cd:55ms"></i><i style="--tx:-940px;--ty:320px;--sz:290px;--c:#cbe86b;--cd:110ms"></i><i style="--tx:960px;--ty:340px;--sz:150px;--c:#cbe86b;--cd:165ms"></i><i style="--tx:0px;--ty:-540px;--sz:220px;--c:#cbe86b;--cd:220ms"></i><i style="--tx:0px;--ty:540px;--sz:290px;--c:#cbe86b;--cd:275ms"></i></div>
+  <span class="conv" style="left:50%;top:50%;--sx:-900px;--sy:-420px;--t:7s;animation-delay:0.0s"></span><span class="conv" style="left:50%;top:50%;--sx:880px;--sy:-380px;--t:7.6s;animation-delay:0.5s"></span><span class="conv" style="left:50%;top:50%;--sx:-820px;--sy:420px;--t:8s;animation-delay:1.0s"></span><span class="conv" style="left:50%;top:50%;--sx:860px;--sy:400px;--t:7.2s;animation-delay:1.5s"></span><span class="conv" style="left:50%;top:50%;--sx:-420px;--sy:-520px;--t:6.4s;animation-delay:2.0s"></span><span class="conv" style="left:50%;top:50%;--sx:460px;--sy:500px;--t:6.8s;animation-delay:2.5s"></span><span class="conv" style="left:50%;top:50%;--sx:0px;--sy:-560px;--t:7.4s;animation-delay:3.0s"></span><span class="conv" style="left:50%;top:50%;--sx:0px;--sy:540px;--t:7s;animation-delay:3.5s"></span>
+  <div class="mflash" style="left:50%;top:50%"></div>
+</div>
+<span style="font-size:24px;letter-spacing:0.18em;text-transform:uppercase;color:#cbe86b">Выводы</span>
+<h2 style="font-family:Unbounded, Inter, sans-serif;font-size:64px;font-weight:500;line-height:1.15;margin:0;max-width:1350px">Химическое производство — это управление реакциями: сырьё, условия и катализатор превращаются в нужный продукт</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
+<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #4f9a8c;padding-top:24px">
+<p style="font-size:28px;line-height:1.35;margin:0">Наука даёт уравнение, технология — аппарат, экономика — выгоду</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #4f9a8c;padding-top:24px">
+<p style="font-size:28px;line-height:1.35;margin:0">Безопасность и экология — не добавка, а часть процесса</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #4f9a8c;padding-top:24px">
+<p style="font-size:28px;line-height:1.35;margin:0">Будущее — за «зелёной химией» и безотходным производством</p>
+</div>
+</div>
+<div style="position:absolute;right:128px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+<span style="font-family:Unbounded, Inter, sans-serif;font-size:32px">Спасибо за внимание!</span>
+<span style="font-size:24px;color:#bcd4cd">Вопросы?</span>
+</div>
+
+</section></div></div>
+</div>
+<div id="aura"></div>
+<div id="dots"></div>
+<div id="vignette"></div>
+<div class="edge l" id="edgeL" aria-hidden="true">‹</div>
+<div class="edge r" id="edgeR" aria-hidden="true">›</div>
+<div id="progressWrap"><div id="progress"></div></div>
+<div id="hint">Клик слева / справа — листать · ← → · N — заметки · F — экран</div>
+<div id="hud">
+  <div><b style="color:#f5f2e9">Химическое производство</b>
+       <span style="color:#5c665f">·</span> <span id="pos">1 / 13</span></div>
+  <div style="display:flex;gap:8px">
+    <button id="prev" aria-label="Назад">←</button>
+    <button id="next" aria-label="Вперёд">→</button>
+    <button id="toggleNotes">Заметки (N)</button>
+  </div>
+</div>
+<div id="notes">
+  <h3>Заметки докладчика</h3>
+<div class="note" data-for="0"><p>Приветствие. Тема — химическое производство (химиялык өндүрүш). Скажите классу: сегодня разберём путь от простого сырья до готового вещества, на примере серной кислоты.
+
+Важно сразу задать рамку: это не про «страшную химию», а про то, как устроены заводы, которые делают удобрения, лекарства, бензин и цемент.</p></div>
+<div class="note" data-for="1"><p>Огласите план за 20–30 секунд, не читая дословно. Скажите, что в конце будет один разобранный пример «от сырья до продукта» — серная кислота, самое производимое вещество в мире после воды.
+
+Если времени мало, можно сократить до пунктов 1, 2, 5 и 6.</p></div>
+<div class="note" data-for="2"><p>Главная мысль слайда: химическое производство меняет не форму, а состав вещества. Сравните: столяр меняет форму дерева, а химик на заводе — молекулы.
+
+Подчеркните закон сохранения массы (Ломоносов, 1748): сколько атомов было в сырье, столько останется в продукте. Поэтому химики всегда считают по уравнениям реакций.</p></div>
+<div class="note" data-for="3"><p>Три группы сырья — это каркас всего курса. Попросите класс привести свой пример на каждую группу: руда → чугун, нефть → пластик, воздух → кислород для больниц.
+
+Обратите внимание на последнюю плашку: размещение заводов — это отдельная тема (экономическая география), сырьё и энергия определяют, где строить производство.</p></div>
+<div class="note" data-for="4"><p>Четыре этапа — универсальная схема: она работает и для гигантского комбината, и для школьной лаборатории на уроке.
+
+Хороший вопрос классу: «Почему нельзя сразу отправить продукт после реакции?» Ответ: в смеси всегда остаются непрореагировавшие вещества и побочные продукты, их надо разделить.</p></div>
+<div class="note" data-for="5"><p>Объясните каждый принцип одним примером. Скорость — каталитический конвертер; выход — рециркуляция непрореагировавшего газа; безопасность — «завод работает, а люди в цех не заходят».
+
+Принцип Ле Шателье-Брауна (смещение равновесия) — то, чем инженер управляет производством: температуру, давление и концентрацию подбирают так, чтобы реакция шла в нужную сторону.</p></div>
+<div class="note" data-for="6"><p>Таблица — ядро слайда: покажите, что огромное разнообразие заводов сводится к нескольким отраслям, и у каждой отрасли свои сырьё и продукт.
+
+Можно спросить: «В какой отрасли делают стеклянную бутылку?» (силикатная: песок, сода, известняк). А пластиковую? (нефтехимия).</p></div>
+<div class="note" data-for="7"><p>На примерах видно: почти весь промышленный синтез — это четыре классических типа реакций из школьного курса. Покажите, что новая тема не начинается с нуля.
+
+Если позволяет время, добавьте окислительно-восстановительные реакции (ОВР): в промышленности именно они чаще всего идут с выделением энергии — горение серы, восстановление железа.</p></div>
+<div class="note" data-for="8"><p>Это ключевой слайд-пример: покажите цепочку «сырьё → три реакции → продукт». Проговорите, что каждая стрелка в схеме — отдельный аппарат на заводе.
+
+Тонкость для сильных учеников: SO₃ нельзя просто растворить в воде — реакция слишком бурная, поэтому его поглощают концентрированной H₂SO₄ (олеумом). Это связь теории с практикой.
+
+Числа: мировой выпуск серной кислоты — десятки миллионов тонн в год, это «индикатор» развития химической промышленности страны.</p></div>
+<div class="note" data-for="9"><p>Свяжите теорию с родной страной: Кыргызстан — не только горы и скот, но и химические производства.
+
+Кара-Балта: удобрения для полей и переработка редкоземельных металлов — прямое применение реакций обмена и разложения.
+Кадамжай и Хайдаркан (Баткенская область) — сурьма и ртуть; в советское время они давали большую часть ртути и сурьмы СССР, но после закрытия остались токсичные отходы — об этом можно сказать на слайде про экологию.
+Кант и Араван — цемент: CaCO₃ → CaO + CO₂, классическое разложение.
+Жалал-Абад — добыча нефти и газа и их переработка.
+Бишкек — аффинажный завод «Кыргызалтын», где золото очищают химическими методами до пробы 999,9.
+
+Вывод для класса: химическое производство есть и у нас, и в нём нужны грамотные специалисты.</p></div>
+<div class="note" data-for="10"><p>Не пугайте, но и не замалчивайте. Покажите баланс: те же заводы делают удобрения, без которых не прокормить человечество, и фильтры, которые очищают воду.
+
+Хороший вопрос классу: «Кто должен платить за очистные сооружения?» — вывод к разговору об ответственности производителя и государства.</p></div>
+<div class="note" data-for="11"><p>Слайд «зачем мне это нужно»: химическое производство — это рабочие места и продукты повседневной жизни. Перечислите профессии, спросите, кого из класса заинтересовала какая.
+
+Если проект по профориентации — остановитесь на химике-технологе и инженере-экологе: что они делают, где учатся в Кыргызстане/России.</p></div>
+<div class="note" data-for="12"><p>Финал: повторите три вывода одной фразой и пригласите задавать вопросы. Держите наготове короткий ответ про «не опасна ли химия вокруг нас» — это самый частый вопрос у класса.
+
+Если нужно, озвучьте источники: школьный учебник химии (8–11 класс), таблица Менделеева, данные о производстве серной кислоты.</p></div>
+</div>
+<noscript>
+<style>.slide{display:block;position:relative;opacity:1;height:auto}
+.canvas{position:relative;left:0;top:0;transform:none}
+.anim{opacity:1}.rule{width:190px}</style>
+</noscript>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage  = document.getElementById('stage');
+  var pos    = document.getElementById('pos');
+  var bar    = document.getElementById('progress');
+  var hint   = document.getElementById('hint');
+  var notes  = document.getElementById('notes');
+  var cur = 0, started = false;
+
+  function scale(){
+    var s = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1080);
+    document.querySelectorAll('.canvas').forEach(function(c){
+      c.style.setProperty('--s', s);
+    });
+  }
+
+  /* --- подготовка: классы, задержки каскада, подчёркивания, номера --- */
+  function prep(){
+    slides.forEach(function(sl){
+      var sec = sl.querySelector('section');
+      if(!sec) return;
+      var isCover = (sl.dataset.i === '0' || sec.id === 'cover');
+      var top = Array.prototype.slice.call(sec.children);
+      var i = 0;
+
+      top.forEach(function(el){
+        if(el.tagName === 'BR') return;
+        el.classList.add('anim');
+        var isHead = /^H[12]$/.test(el.tagName);
+        if(isHead) el.classList.add('h1');
+        el.style.setProperty('--d', Math.min(i * 110, 660) + 'ms');
+
+        /* линия под заголовком (кроме титульного слайда) */
+        if(isHead && !isCover){
+          el.style.position = 'relative';
+          var r = document.createElement('i');
+          r.className = 'rule';
+          r.style.setProperty('--d', el.style.getPropertyValue('--d'));
+          el.appendChild(r);
+        }
+        i++;
+      });
+
+      /* вторая волна: содержимое карточек и списков */
+      top.forEach(function(el){
+        var base = parseFloat(el.style.getPropertyValue('--d')) || 0;
+        if(!el.children.length) return;
+        var kids = Array.prototype.slice.call(el.children);
+        var j = 0;
+        kids.forEach(function(k){
+          if(k.tagName === 'BR' || k.classList.contains('rule')) return;
+          k.classList.add('anim');
+          k.style.setProperty('--d', Math.min(base + 130 + j * 85, 1400) + 'ms');
+          j++;
+        });
+      });
+
+      /* крупные двузначные номера 01, 02, 03 */
+      sec.querySelectorAll('span,div,h3').forEach(function(el){
+        var t = (el.textContent || '').trim();
+        if(/^\d{2}$/.test(t) && el.children.length === 0){
+          el.classList.add('num');
+        }
+      });
+    });
+
+    /* плавающие молекулы */
+    var host = document.body;
+    for(var n = 0; n < 14; n++){
+      var d = document.createElement('div');
+      d.className = 'mol';
+      d.style.left = (Math.random() * 100) + '%';
+      d.style.top  = (Math.random() * 100) + '%';
+      d.style.setProperty('--r', (10 + Math.random() * 26).toFixed(0) + 'px');
+      d.style.setProperty('--o', (0.14 + Math.random() * 0.24).toFixed(2));
+      d.style.setProperty('--t', (14 + Math.random() * 16).toFixed(1) + 's');
+      d.style.setProperty('--dx', ((Math.random() - .5) * 160).toFixed(0) + 'px');
+      d.style.setProperty('--dy', ((Math.random() - .5) * 160).toFixed(0) + 'px');
+      d.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
+      host.appendChild(d);
+    }
+  }
+
+  /* катсцена: слайд получает свой cue-класс ещё на сборке (см. build()) */
+  function cue(slideSec){
+    var bg = slideSec.querySelector('.bg');
+    if(!bg) return;
+    var on = (slideSec.getAttribute('data-cue') || '').split(/\s+/)
+      .filter(Boolean).map(function(c){ return 'cue-' + c; });
+    bg.classList.forEach(function(c){
+      if(c.indexOf('cue-') === 0 && on.indexOf(c) < 0) bg.classList.remove(c);
+    });
+    on.forEach(function(c){ bg.classList.add(c); });
+  }
+
+  var lastDir = 1;
+  function show(n, dir){
+    var first = !started; started = true;
+    if(dir) lastDir = dir;
+    if(first) setTimeout(function(){ hint.classList.add('gone'); }, 6000);
+    cur = (n + slides.length) % slides.length;
+
+    slides.forEach(function(s, i){
+      s.classList.toggle('active', i === cur);
+      s.classList.remove('in');
+    });
+    void slides[cur].offsetWidth;          /* перезапуск анимации */
+    slides[cur].classList.add('in');
+    slides[cur].classList.toggle('back', lastDir < 0);
+    cue(slides[cur]);
+
+    /* поля вокруг канвы красятся в цвет слайда — без чёрной окантовки */
+    var sb = getComputedStyle(slides[cur].querySelector('section')).backgroundColor;
+    if(sb && sb !== 'rgba(0, 0, 0, 0)'){
+      document.documentElement.style.setProperty('--pagebg', sb);
+    }
+
+    pos.textContent = (cur + 1) + ' / ' + slides.length;
+    pos.classList.remove('bump');
+    void pos.offsetWidth;
+    pos.classList.add('bump');
+    clearTimeout(pos._t);
+    pos._t = setTimeout(function(){ pos.classList.remove('bump'); }, 280);
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+
+    document.querySelectorAll('#notes .note').forEach(function(d, i){
+      d.classList.toggle('active', i === cur);
+    });
+    if(location.hash !== '#' + (cur + 1)){
+      history.replaceState(null, '', '#' + (cur + 1));
+    }
+  }
+
+  function toggle(){
+    notes.classList.toggle('show');
+    if(notes.classList.contains('show')) notes.scrollTop = 0;
+  }
+
+  function step(d){ hint.classList.add('gone'); show(cur + d, d); }
+
+  document.getElementById('next').onclick = function(){ step(1); };
+  document.getElementById('prev').onclick = function(){ step(-1); };
+  document.getElementById('toggleNotes').onclick = toggle;
+  window.addEventListener('resize', scale);
+
+  window.addEventListener('keydown', function(e){
+    var k = e.key, lk = k.toLowerCase();
+    if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(k) >= 0){
+      e.preventDefault(); step(1);
+    } else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(k) >= 0){
+      e.preventDefault(); step(-1);
+    } else if(k === 'Home'){ show(0); }
+    else if(k === 'End'){ show(slides.length - 1); }
+    else if(lk === 'n'){ toggle(); }
+    else if(lk === 'f'){
+      document.fullscreenElement ? document.exitFullscreen()
+                                 : document.documentElement.requestFullscreen();
+    }
+  });
+
+  /* --- клик по половинам экрана: справа вперёд, слева назад --- */
+  var touchAt = 0, selAt = 0;
+  var edgeL = document.getElementById('edgeL');
+  var edgeR = document.getElementById('edgeR');
+  function nearEdges(x, y){
+    var W = window.innerWidth, H = window.innerHeight;
+    var inStage = y < H - 52;              /* панель снизу не считается */
+    edgeL.classList.toggle('on', inStage && x < 170);
+    edgeR.classList.toggle('on', inStage && x > W - 170);
+  }
+
+  document.addEventListener('mousemove', function(e){
+    nearEdges(e.clientX, e.clientY);
+  }, {passive:true});
+
+  document.addEventListener('click', function(e){
+    if(e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if(Date.now() - touchAt < 700) return;      /* после свайпа клик не нужен */
+    if(Date.now() - selAt < 260) return;       /* только что выделяли текст */
+    if(e.clientY > window.innerHeight - 52) return;   /* нижняя панель — не листаем */
+    if(e.target && e.target.closest &&
+       e.target.closest('#hud,#notes,a,button,input,select,textarea,label')) return;
+    var sel = window.getSelection();
+    if(sel && String(sel).trim().length > 2) return;
+    step(e.clientX < window.innerWidth / 2 ? -1 : 1);
+  });
+
+  /* выделение текста мышью не должно листать */
+  document.addEventListener('mouseup', function(){
+    var sel = window.getSelection();
+    if(sel && String(sel).trim().length > 2) selAt = Date.now();
+  }, {passive:true});
+
+  /* уход мыши за окно — убираем стрелки */
+  window.addEventListener('blur', function(){
+    edgeL.classList.remove('on'); edgeR.classList.remove('on');
+  });
+
+  /* свайп на телефоне */
+  var x0 = null, y0 = null;
+  stage.addEventListener('touchstart', function(e){
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, {passive:true});
+  stage.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    var dy = e.changedTouches[0].clientY - y0;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    touchAt = Date.now();
+    x0 = y0 = null;
+  }, {passive:true});
+
+  prep();
+  scale();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

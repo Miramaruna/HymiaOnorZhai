@@ -1,0 +1,20 @@
+{
+  "v": 4,
+  "createdOnFiles": { "v": 1, "at": "2026-12-03T16:20:00Z" },
+  "lists": "css",
+  "title": "Химическое производство",
+  "order": ["cover", "plan", "what", "raw", "stages", "principles", "examples", "reactions", "sulfuric", "kyrgyzstan", "ecology", "jobs", "end"],
+  "cover": "cover",
+  "sections": {
+    "s1": { "description": "Что такое химическое производство и зачем оно нужно", "start": "cover" },
+    "s2": { "description": "Сырьё и четыре этапа любого производства", "start": "raw" },
+    "s3": { "description": "Принципы, примеры и типы реакций в промышленности", "start": "principles" },
+    "s4": { "description": "Разбор контактного способа получения серной кислоты", "start": "sulfuric" },
+    "s5": { "description": "Экология, профессии и выводы", "start": "ecology" }
+  },
+  "faces": {
+    "unbounded": { "family": "Unbounded", "href": "https://fonts.googleapis.com/css2?family=Unbounded:wght@300..700&display=swap" },
+    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap" }
+  },
+  "designSystems": []
+}
